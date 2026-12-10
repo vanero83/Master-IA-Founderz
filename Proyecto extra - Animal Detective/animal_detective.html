@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#123b6d">
+  <title>Animal Detective</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { forest:'#123b6d', moss:'#2563a9', lime:'#ffd166', paper:'#fffaf5', ink:'#17324d', coral:'#f47b20', sky:'#bfe5ff' }, boxShadow:{card:'0 12px 35px rgba(18,59,109,.15)'}, fontFamily:{sans:['Nunito','ui-rounded','system-ui','sans-serif']} } } }
+  </script>
+  <style>
+    [x-cloak]{display:none!important} body{background:#eaf6ff;background-image:radial-gradient(#a9d5f3 1px,transparent 1px);background-size:18px 18px}.paper{background:#fffaf5;background-image:linear-gradient(rgba(37,99,169,.045) 1px,transparent 1px);background-size:100% 28px}.stamp{transform:rotate(-3deg)}.suspect{transition:transform .18s ease,opacity .18s ease,filter .18s ease}.suspect:hover{transform:translateY(-2px)}.discarded{filter:grayscale(1);opacity:.43}.pop{animation:pop .35s cubic-bezier(.2,.8,.2,1)}@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body class="min-h-screen text-ink" x-data="animalDetective()" x-init="init()" x-cloak>
+  <header class="bg-forest text-white shadow-lg">
+    <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+      <div class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-lime text-2xl text-forest">🔎</div>
+      <div class="min-w-0"><p class="text-xs font-extrabold uppercase tracking-[.18em] text-lime">Agencia de fauna</p><h1 class="truncate text-lg font-black sm:text-xl">Animal Detective</h1></div>
+      <div class="ml-auto hidden items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold sm:flex"><i data-lucide="paw-print" class="h-4 w-4"></i> Expedición activa</div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-3 py-5 sm:px-6 sm:py-8">
+    <!-- PANTALLA DE INICIO -->
+    <section x-show="screen==='start'" x-transition.opacity class="paper overflow-hidden rounded-[2rem] border border-forest/10 shadow-card">
+      <div class="relative p-6 sm:p-10">
+        <div class="absolute -right-5 -top-6 rotate-12 text-8xl opacity-10">🐾</div>
+        <span class="stamp inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-coral px-3 py-1 text-xs font-black uppercase tracking-widest text-coral"><i data-lucide="folder-search" class="h-4 w-4"></i> Expediente confidencial</span>
+        <div class="mt-7 grid gap-7 md:grid-cols-[1.25fr_.75fr] md:items-center">
+          <div><p class="font-extrabold text-moss">Detective, tenemos nuevos avistamientos…</p><h2 class="mt-2 text-4xl font-black leading-tight text-forest sm:text-5xl">¿Quién se esconde tras las pistas?</h2><p class="mt-4 max-w-xl text-lg leading-relaxed">Resuelve 5 casos elegidos al azar entre 15 animales. Descarta sospechosos y acusa cuando estés seguro.</p></div>
+          <div class="rounded-3xl bg-forest p-5 text-white shadow-xl"><div class="text-center text-7xl">🕵️‍♀️🐾</div><div class="mt-4 grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-white/10 p-2"><b class="block text-xl text-lime">5</b><span class="text-xs">casos</span></div><div class="rounded-xl bg-white/10 p-2"><b class="block text-xl text-lime">3</b><span class="text-xs">pistas</span></div><div class="rounded-xl bg-white/10 p-2"><b class="block text-xl text-lime">15</b><span class="text-xs">puntos</span></div></div></div>
+        </div>
+        <button @click="startGame()" class="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl bg-coral px-6 py-4 text-lg font-black text-white shadow-lg transition hover:bg-[#dc6a18] focus:outline-none focus:ring-4 focus:ring-coral/30 md:w-auto"><i data-lucide="search" class="h-6 w-6"></i> Abrir primer caso</button>
+      </div>
+    </section>
+
+    <!-- PANTALLA DE JUEGO -->
+    <section x-show="screen==='case'" x-transition.opacity>
+      <div class="mb-4 grid grid-cols-3 gap-2">
+        <div class="rounded-2xl bg-white p-3 text-center shadow"><span class="block text-xs font-bold uppercase text-moss">Caso</span><b class="text-xl text-forest"><span x-text="caseIndex+1"></span>/5</b></div>
+        <div class="rounded-2xl bg-white p-3 text-center shadow"><span class="block text-xs font-bold uppercase text-moss">Resueltos</span><b class="text-xl text-forest" x-text="solved"></b></div>
+        <div class="rounded-2xl bg-white p-3 text-center shadow"><span class="block text-xs font-bold uppercase text-moss">Puntos</span><b class="text-xl text-forest"><span x-text="score"></span>/15</b></div>
+      </div>
+      <div class="paper rounded-[2rem] border border-forest/10 p-4 shadow-card sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-moss/20 pb-4"><div><p class="text-xs font-black uppercase tracking-widest text-coral">Informe de campo · Caso <span x-text="caseIndex+1"></span></p><h2 class="mt-1 text-2xl font-black text-forest">Animal no identificado</h2></div><span class="stamp rounded-lg border-2 border-forest px-3 py-1 text-xs font-black uppercase text-forest">En investigación</span></div>
+        <div class="mt-4 space-y-3">
+          <template x-for="(clue, index) in currentAnimal.clues" :key="index"><div x-show="index<=clueIndex" x-transition class="pop rounded-2xl border border-moss/15 bg-white/80 p-3"><div class="flex gap-3"><div class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-lime font-black text-forest" x-text="index+1"></div><div><p class="text-xs font-black uppercase tracking-wider text-moss">Pista <span x-text="index+1"></span></p><p class="mt-1 font-bold leading-snug" x-text="clue"></p></div></div><button x-show="index===clueIndex && clueIndex<2" @click="nextClue()" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-forest px-4 py-2.5 font-black text-white hover:bg-moss"><i data-lucide="lightbulb" class="h-4 w-4 text-lime"></i> Pedir pista <span x-text="clueIndex+2"></span></button><button x-show="index===2 && clueIndex===2" @click="giveUp()" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-forest px-4 py-2.5 font-black text-forest hover:bg-forest/5"><i data-lucide="flag" class="h-4 w-4"></i> Cerrar sin acusar</button></div></template>
+        </div>
+        <div class="mt-4 flex items-end justify-between gap-3"><div><h3 class="text-base font-black text-forest">Sospechosos</h3><p class="text-xs text-moss">Descarta o acusa cuando estés seguro.</p></div><span class="shrink-0 rounded-full bg-sky/60 px-3 py-1 text-xs font-black" x-text="(3-discarded.length)+' activos'"></span></div>
+        <div class="mt-3 grid gap-3 sm:grid-cols-3">
+          <template x-for="animal in suspects" :key="animal.name"><article class="suspect relative rounded-xl border-2 bg-white p-2.5 shadow-sm" :class="discarded.includes(animal.name)?'discarded border-gray-300':'border-moss/15'">
+            <div class="text-center"><div class="text-4xl" x-text="animal.emoji"></div><h4 class="mt-1 text-base font-black" x-text="animal.name"></h4></div>
+            <div class="mt-2 grid grid-cols-2 gap-1.5"><button @click="discard(animal.name)" :disabled="discarded.includes(animal.name)" class="flex items-center justify-center gap-1 rounded-lg border-2 border-moss px-1 py-2 text-xs font-black text-moss hover:bg-moss/5 disabled:cursor-not-allowed"><i data-lucide="x" class="h-3.5 w-3.5"></i> Descartar</button><button @click="accuse(animal.name)" :disabled="discarded.includes(animal.name)" class="flex items-center justify-center gap-1 rounded-lg bg-coral px-1 py-2 text-xs font-black text-white hover:bg-[#dc6a18] disabled:cursor-not-allowed"><i data-lucide="fingerprint" class="h-3.5 w-3.5"></i> Acusar</button></div>
+            <div x-show="discarded.includes(animal.name)" class="pointer-events-none absolute inset-0 grid place-items-center"><span class="-rotate-6 rounded-lg border-4 border-coral px-2 py-1 text-lg font-black uppercase text-coral">Descartado</span></div>
+          </article></template>
+        </div>
+      </div>
+    </section>
+
+    <!-- FICHA EDUCATIVA -->
+    <section x-show="screen==='result'" x-transition class="paper pop overflow-hidden rounded-[1.5rem] border border-forest/10 shadow-card">
+      <div class="p-4 sm:p-6"><div class="flex items-center justify-between gap-3"><span class="stamp rounded-lg border-2 px-2.5 py-1 text-[11px] font-black uppercase" :class="lastCorrect?'border-moss text-moss':'border-coral text-coral'" x-text="lastCorrect?'Caso resuelto':'Caso cerrado'"></span><span class="text-xl" x-text="lastCorrect?'⭐'.repeat(lastPoints):'🔍'"></span></div>
+        <div class="mt-2 flex items-center justify-center gap-3 text-center"><div class="text-5xl" x-text="currentAnimal.emoji"></div><div><p class="text-xs font-black uppercase tracking-wider" :class="lastCorrect?'text-moss':'text-coral'" x-text="lastCorrect?'¡Gran investigación, Detective!':'La respuesta correcta era…'"></p><h2 class="text-2xl font-black text-forest" x-text="currentAnimal.name"></h2></div></div>
+        <div class="mt-3 grid gap-2 sm:grid-cols-2"><div class="rounded-xl bg-white p-3"><div class="flex items-center gap-2 text-sm font-black text-moss"><i data-lucide="map-pin" class="h-4 w-4"></i> Dónde vive</div><p class="mt-1 text-sm leading-snug" x-text="currentAnimal.habitat"></p></div><div class="rounded-xl bg-white p-3"><div class="flex items-center gap-2 text-sm font-black text-moss"><i data-lucide="book-open" class="h-4 w-4"></i> Ficha de campo</div><p class="mt-1 text-sm leading-snug" x-text="currentAnimal.description"></p></div></div>
+        <div class="mt-2 rounded-xl border-2 border-dashed border-orange-300 bg-orange-50 p-3"><div class="flex items-center gap-2 text-sm font-black text-orange-700">💡 Dato increíble</div><p class="mt-1 text-sm font-bold leading-snug text-orange-950" x-text="currentAnimal.amazing"></p></div>
+        <button @click="continueGame()" class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 font-black text-white hover:bg-moss"><span x-text="caseIndex===4?'Ver informe final':'Siguiente caso'"></span><i data-lucide="arrow-right" class="h-4 w-4"></i></button>
+      </div>
+    </section>
+
+    <!-- PANTALLA FINAL -->
+    <section x-show="screen==='final'" x-transition class="paper pop overflow-hidden rounded-[2rem] border border-forest/10 shadow-card">
+      <div class="bg-forest px-5 py-8 text-center text-white"><div class="text-7xl">🏆</div><p class="mt-3 text-sm font-black uppercase tracking-[.2em] text-lime">Misión completada</p><h2 class="mt-2 text-3xl font-black sm:text-4xl">¡Excelente trabajo, Detective!</h2><p class="mt-2 text-white/80">La Agencia de Fauna ha recibido tu informe.</p></div>
+      <div class="p-5 sm:p-8"><div class="rounded-3xl bg-lime/50 p-5 text-center"><p class="text-xs font-black uppercase tracking-widest text-moss">Rango alcanzado</p><div class="mt-2 text-3xl font-black text-forest" x-text="rank()"></div></div>
+        <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4"><div class="rounded-2xl bg-white p-4 text-center"><span class="text-2xl">✅</span><b class="mt-1 block text-2xl text-forest" x-text="solved"></b><span class="text-xs font-bold text-moss">resueltos</span></div><div class="rounded-2xl bg-white p-4 text-center"><span class="text-2xl">🕵️</span><b class="mt-1 block text-2xl text-forest" x-text="5-solved"></b><span class="text-xs font-bold text-moss">fallados</span></div><div class="rounded-2xl bg-white p-4 text-center"><span class="text-2xl">🎯</span><b class="mt-1 block text-2xl text-forest"><span x-text="score"></span>/15</b><span class="text-xs font-bold text-moss">puntos</span></div><div class="rounded-2xl bg-white p-4 text-center"><span class="text-2xl">⭐</span><b class="mt-1 block text-2xl text-forest" x-text="score"></b><span class="text-xs font-bold text-moss">estrellas</span></div></div>
+        <button @click="startGame()" class="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-coral px-6 py-4 text-lg font-black text-white hover:bg-[#dc5848]"><i data-lucide="rotate-ccw" class="h-5 w-5"></i> Nueva partida</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // DATOS: cada ficha contiene las tres pistas en el orden en que aparecen.
+    const ANIMALS = [
+      {name:'Ornitorrinco',emoji:'🦆',clues:['Percibe los movimientos de sus presas mediante señales eléctricas.','Es un mamífero semiacuático de Australia que pone huevos y excava madrigueras junto a los ríos.','Su hocico es ancho y flexible, tiene patas palmeadas y una cola plana donde almacena grasa.'],habitat:'Ríos y lagos de agua dulce del este de Australia y Tasmania.',description:'Es un mamífero excelente nadador. Los machos tienen un espolón venenoso en las patas traseras.',amazing:'Su pico detecta las débiles señales eléctricas que producen sus presas bajo el agua.'},
+      {name:'Cocodrilo',emoji:'🐊',clues:['Traga piedras que pueden ayudarle con la digestión y el equilibrio al sumergirse.','Acecha casi oculto en aguas cálidas y regula su temperatura tomando el sol con la boca abierta.','Sus ojos y fosas nasales sobresalen sobre un hocico largo; su piel posee placas duras.'],habitat:'Ríos, lagos y pantanos de regiones cálidas de África, Asia, América y Australia.',description:'Es un gran reptil de sangre fría. Sus ojos y fosas nasales están en la parte alta de la cabeza.',amazing:'Puede reemplazar sus dientes muchas veces a lo largo de su vida.'},
+      {name:'Murciélago',emoji:'🦇',clues:['Algunas especies pueden distinguir la distancia y el tamaño de algo gracias al eco.','Suele refugiarse en lugares oscuros y sale al anochecer para capturar insectos o buscar fruta.','Sus extremidades delanteras forman alas de piel sostenidas por dedos extraordinariamente largos.'],habitat:'Bosques, cuevas y ciudades de casi todo el mundo, excepto las zonas polares.',description:'Hay especies que comen insectos, fruta, néctar, peces e incluso pequeños animales.',amazing:'Algunos murciélagos comen miles de mosquitos en una sola noche.'},
+      {name:'Tiburón',emoji:'🦈',clues:['Posee poros sensoriales capaces de captar los campos eléctricos de otros seres vivos.','Nada en mares de todo el mundo y algunas especies deben mantenerse en movimiento para respirar.','Su esqueleto es de cartílago, la piel tiene diminutos dentículos y sus dientes se reemplazan continuamente.'],habitat:'Océanos de todo el planeta; algunas especies también entran en ríos.',description:'Es un pez antiguo y muy diverso. No todos son grandes ni peligrosos: algunos comen plancton.',amazing:'Los tiburones existían millones de años antes que los dinosaurios.'},
+      {name:'Araña',emoji:'🕷️',clues:['Puede fabricar distintos tipos de seda: unos pegajosos y otros resistentes.','Detecta las vibraciones con pelos sensibles y muchas especies inmovilizan su alimento con veneno.','Su cuerpo tiene dos regiones principales, carece de antenas y camina sobre ocho patas articuladas.'],habitat:'Casi todos los ambientes terrestres, desde selvas hasta desiertos y casas.',description:'Es un arácnido, no un insecto. La mayoría usa veneno para inmovilizar presas pequeñas.',amazing:'Una telaraña puede ser, en relación con su peso, más resistente que el acero.'},
+      {name:'León',emoji:'🦁',clues:['El dibujo de puntos donde nacen sus bigotes es diferente en cada individuo.','Es uno de los pocos grandes felinos sociales y sus grupos cooperan para defender territorio y cazar.','El macho suele lucir una melena; ambos sexos tienen cuerpo musculoso y una cola terminada en mechón.'],habitat:'Principalmente sabanas y pastizales de África; queda una pequeña población en India.',description:'Es un depredador social. Las leonas suelen coordinarse para cazar juntas.',amazing:'El patrón de bigotes de cada león es único, como nuestras huellas dactilares.'},
+      {name:'Rinoceronte',emoji:'🦏',clues:['Se comunica dejando montones de excrementos que transmiten información por su olor.','Es herbívoro, tiene oído y olfato excelentes y se revuelca en barro para cuidar su piel.','Su cuerpo es macizo y sobre el hocico lleva uno o dos cuernos formados por queratina.'],habitat:'Sabanas, bosques y praderas de África y del sur de Asia.',description:'Tiene un olfato y un oído excelentes, pero no ve demasiado bien a larga distancia.',amazing:'Su cuerno está hecho de queratina, la misma sustancia que forma nuestro pelo y uñas.'},
+      {name:'Hipopótamo',emoji:'🦛',clues:['Su piel libera una sustancia aceitosa rojiza que actúa como protector natural.','Permanece en el agua durante el calor y al anochecer camina por tierra para pastar.','Sus ojos, orejas y fosas nasales están en lo alto de la cabeza y puede abrir muchísimo la boca.'],habitat:'Ríos y lagos del África subsahariana, siempre cerca de zonas con pasto.',description:'Es un mamífero herbívoro y territorial. Puede correr sorprendentemente rápido en tierra.',amazing:'Es pariente más cercano de ballenas y delfines que de cerdos o caballos.'},
+      {name:'Caballo',emoji:'🐴',clues:['El aparato de sostén de sus patas le permite descansar de pie sin gastar mucha energía.','Es un herbívoro social que puede expresar atención, miedo o enfado moviendo las orejas.','Camina apoyando un único dedo protegido por una pezuña y posee crin a lo largo del cuello.'],habitat:'Domesticado en todo el mundo; sus antepasados vivían en grandes praderas.',description:'Es un mamífero veloz y resistente. Sus ojos laterales le dan un campo de visión muy amplio.',amazing:'Puede mover cada oreja por separado para localizar sonidos en distintas direcciones.'},
+      {name:'Hiena',emoji:'🐾',clues:['Sus vocalizaciones parecidas a risas pueden comunicar edad, identidad o posición social.','Vive en clanes dirigidos por hembras y caza buena parte de su alimento en grupo.','Sus patas delanteras son más largas que las traseras y sus mandíbulas pueden quebrar huesos gruesos.'],habitat:'Sabanas y zonas secas de África y Asia.',description:'Carnívoro social; las hembras lideran sus clanes.',amazing:'Sus mandíbulas trituran huesos y su estómago aprovecha casi todo.'},
+      {name:'Ballena',emoji:'🐋',clues:['Se comunica con sonidos que pueden viajar enormes distancias bajo el agua.','Es un mamífero marino que sube a la superficie para respirar y alimenta a sus crías con leche.','Tiene cuerpo gigantesco, aletas y un espiráculo en la parte superior de la cabeza.'],habitat:'Océanos de todo el planeta.',description:'Respira aire y algunas especies migran miles de kilómetros.',amazing:'La ballena azul es el animal más grande conocido de la historia.'},
+      {name:'Lobo',emoji:'🐺',clues:['Sus aullidos ayudan a reunir al grupo y señalar territorio.','Vive en manadas cooperativas y recorre grandes distancias para cazar.','Es un cánido de patas largas, hocico alargado y cola poblada.'],habitat:'Bosques, tundras y montañas de Europa, Asia y América.',description:'Es un cazador social y antepasado del perro doméstico.',amazing:'Puede oír sonidos a varios kilómetros de distancia.'},
+      {name:'Rana',emoji:'🐸',clues:['Puede absorber agua y parte del oxígeno directamente a través de la piel.','Comienza su vida en el agua con cola y después transforma su cuerpo.','Tiene piel húmeda, patas traseras largas y ojos salientes.'],habitat:'Zonas húmedas y aguas dulces de casi todo el mundo.',description:'Es un anfibio que pasa por una metamorfosis.',amazing:'Algunas especies pueden congelarse parcialmente y sobrevivir.'},
+      {name:'Camello',emoji:'🐫',clues:['Sus glóbulos rojos ovalados siguen circulando incluso cuando pierde mucha agua.','Resiste largos viajes por regiones áridas y puede beber gran cantidad de una vez.','Tiene largas pestañas, patas anchas y una o dos jorobas que almacenan grasa.'],habitat:'Desiertos y estepas de África y Asia.',description:'Está adaptado al calor, la arena y la escasez de agua.',amazing:'Puede cerrar las fosas nasales durante una tormenta de arena.'},
+      {name:'Perezoso',emoji:'🦥',clues:['En su pelaje pueden crecer algas que le sirven de camuflaje.','Vive casi siempre en los árboles y digiere hojas muy lentamente.','Tiene brazos largos y grandes garras curvas para colgarse de las ramas.'],habitat:'Selvas tropicales de América Central y del Sur.',description:'Es un mamífero arborícola de metabolismo muy lento.',amazing:'Baja del árbol aproximadamente una vez por semana para hacer sus necesidades.'}
+    ];
+
+    // LÓGICA DEL JUEGO
+    function animalDetective(){return{
+      animals:ANIMALS,screen:'start',cases:[],caseIndex:0,clueIndex:0,suspects:[],discarded:[],score:0,solved:0,lastCorrect:false,lastPoints:0,
+      get currentAnimal(){return this.cases[this.caseIndex]||ANIMALS[0]},
+      init(){this.$nextTick(()=>lucide.createIcons())},
+      shuffle(list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},
+      startGame(){this.cases=this.shuffle(this.animals).slice(0,5);this.caseIndex=0;this.score=0;this.solved=0;this.prepareCase();this.screen='case';this.refreshIcons()},
+      prepareCase(){this.clueIndex=0;this.discarded=[];const wrong=this.shuffle(this.animals.filter(a=>a.name!==this.currentAnimal.name)).slice(0,2);this.suspects=this.shuffle([this.currentAnimal,...wrong])},
+      discard(name){if(!this.discarded.includes(name))this.discarded.push(name)},
+      nextClue(){if(this.clueIndex<2)this.clueIndex++},
+      accuse(name){this.finishCase(name===this.currentAnimal.name)},
+      giveUp(){this.finishCase(false)},
+      finishCase(correct){this.lastCorrect=correct;this.lastPoints=correct?3-this.clueIndex:0;if(correct){this.solved++;this.score+=this.lastPoints}this.screen='result';this.refreshIcons()},
+      continueGame(){if(this.caseIndex===4){this.screen='final'}else{this.caseIndex++;this.prepareCase();this.screen='case'}this.refreshIcons();window.scrollTo({top:0,behavior:'smooth'})},
+      rank(){if(this.score>=14)return'Maestro Detective Animal';if(this.score>=11)return'Zoólogo Detective';if(this.score>=8)return'Detective de Fauna';if(this.score>=4)return'Rastreador Animal';return'Aprendiz de Detective'},
+      refreshIcons(){this.$nextTick(()=>lucide.createIcons())}
+    }}
+  </script>
+</body>
+</html>
